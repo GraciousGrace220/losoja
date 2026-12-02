@@ -163,7 +163,17 @@ Deno.serve(
 
         // Authorize against the admin allowlist using the verified JWT.
         // This query is subject to losoja_admins RLS and uses the real user.id.
-        const { data: adminRecord, error: adminCheckError } = await authClient
+        const membershipClient = createClient(
+            SUPABASE_URL,
+            SUPABASE_ANON_KEY,
+            {
+                global: {
+                    headers: { Authorization: `Bearer ${accessToken}` }
+                },
+                auth: { autoRefreshToken: false, persistSession: false }
+            }
+        );
+        const { data: adminRecord, error: adminCheckError } = await membershipClient
             .from("losoja_admins")
             .select("user_id")
             .eq("user_id", user.id)
