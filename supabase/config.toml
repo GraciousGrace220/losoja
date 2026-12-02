@@ -1,0 +1,6 @@
+# Supabase Edge Function settings
+[functions.admin-escrow]
+verify_jwt = true
+
+[functions.admin-verification]
+verify_jwt = true
