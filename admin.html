@@ -153,6 +153,12 @@
             word-break: break-word;
         }
 
+        .oja-admin-item{border:1px solid #e5e7eb;border-radius:12px;padding:14px;margin:12px 0;background:#fafafa}
+        .oja-admin-meta{font-size:13px;color:#4b5563;line-height:1.6;margin:7px 0}
+        .oja-admin-badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:12px;font-weight:700;background:#fef3c7;color:#92400e;margin-right:6px}
+        .oja-admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+        .oja-admin-actions button{background:#087a3e;color:white}
+        .oja-admin-actions .secondary{background:#6b7280;color:white}
         .status {
             display: inline-block;
             padding: 5px 9px;
@@ -265,6 +271,14 @@
     <!-- =========================================
          ID VERIFICATION
     ========================================== -->
+
+    <section class="card" id="ojaManagementSection">
+        <h2>Oja Product Listings</h2>
+        <p>Review seller submissions. Only listings you publish here appear publicly on Oja.</p>
+        <button class="refresh-btn" id="refreshOjaListingsButton" type="button">Refresh Oja Listings</button>
+        <div id="ojaAdminStatus" role="status" aria-live="polite" style="margin-top:12px;">Oja listings have not been loaded yet.</div>
+        <div id="ojaAdminListings" style="margin-top:14px;"></div>
+    </section>
 
     <section class="card" id="verificationSection">
         <h2>ID & Business Verification</h2>
@@ -1185,6 +1199,89 @@ async function resolveEscrow(
 
 
 /* =========================================================
+   OJA LISTING MODERATION
+========================================================= */
+async function ojaAdminFetch(path, options = {}) {
+    const token = await getAccessToken();
+    if (!token) throw new Error("Please sign in again.");
+    const response = await fetch(SUPABASE_URL + path, {
+        ...options,
+        headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: "Bearer " + token,
+            ...(options.headers || {})
+        }
+    });
+    const bodyText = await response.text();
+    let data = null;
+    try { data = bodyText ? JSON.parse(bodyText) : null; } catch { data = bodyText; }
+    if (!response.ok) throw new Error(data?.message || data?.details || data?.hint || "Oja listing request failed.");
+    return data;
+}
+
+async function loadOjaAdminListings() {
+    const status = document.getElementById("ojaAdminStatus");
+    const container = document.getElementById("ojaAdminListings");
+    if (!status || !container) return;
+    status.textContent = "Checking administrator access and loading listings…";
+    container.innerHTML = "";
+    try {
+        if (!(await checkAdmin())) return;
+        const rows = await ojaAdminFetch("/rest/v1/oja_listings?select=id,user_id,title,category,price,location,status,created_at,is_sample,is_published&order=created_at.desc");
+        if (!Array.isArray(rows) || !rows.length) {
+            status.textContent = "No Oja submissions yet. Products posted by sellers will appear here for approval.";
+            return;
+        }
+        status.textContent = rows.length + " Oja listing(s) found.";
+        container.innerHTML = rows.map(item => {
+            const sample = item.is_sample === true;
+            const published = item.is_published === true;
+            const canPublish = !sample && item.status === "available";
+            const label = sample ? "SAMPLE - Testing" : (published ? "Published" : "Awaiting approval");
+            return `
+                <article class="oja-admin-item">
+                    <strong>${escapeHTML(item.title || "Untitled product")}</strong>
+                    <div class="oja-admin-meta">
+                        ₦${escapeHTML(formatAmount(item.price))} · ${escapeHTML(item.category || "Uncategorised")}<br>
+                        Location: ${escapeHTML(item.location || "Not provided")}<br>
+                        Seller user ID: ${escapeHTML(item.user_id)}<br>
+                        Listing status: ${escapeHTML(item.status)} · Submitted: ${escapeHTML(formatDate(item.created_at))}
+                    </div>
+                    <span class="oja-admin-badge">${escapeHTML(label)}</span>
+                    <div class="oja-admin-actions">
+                        ${published
+                            ? `<button type="button" onclick="setOjaListingPublished('${escapeHTML(item.id)}', false, this)">Unpublish</button>`
+                            : (canPublish
+                                ? `<button type="button" onclick="setOjaListingPublished('${escapeHTML(item.id)}', true, this)">Approve & Publish</button>`
+                                : `<button type="button" class="secondary" disabled>Cannot publish sample or unavailable item</button>`)}
+                    </div>
+                </article>`;
+        }).join("");
+    } catch (error) {
+        console.error("Oja admin listing load error:", error);
+        status.textContent = error.message || "Unable to load Oja listings.";
+    }
+}
+
+async function setOjaListingPublished(listingId, publish, button) {
+    if (publish && !confirm("Publish this product on the public Oja marketplace?")) return;
+    if (!publish && !confirm("Remove this product from the public Oja marketplace?")) return;
+    if (button) button.disabled = true;
+    try {
+        await ojaAdminFetch("/rest/v1/oja_listings?id=eq." + encodeURIComponent(listingId), {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+            body: JSON.stringify({ is_published: publish, updated_at: new Date().toISOString() })
+        });
+        await loadOjaAdminListings();
+    } catch (error) {
+        console.error("Oja publish action error:", error);
+        alert(error.message || "Unable to update this listing.");
+        if (button) button.disabled = false;
+    }
+}
+
+/* =========================================================
    REFRESH BUTTON
 ========================================================= */
 
@@ -1200,6 +1297,9 @@ document.addEventListener(
                 loadDisputes
             );
         }
+
+        const refreshOjaListingsButton = document.getElementById("refreshOjaListingsButton");
+        if (refreshOjaListingsButton) refreshOjaListingsButton.addEventListener("click", loadOjaAdminListings);
 
         const refreshVerificationButton =
             document.getElementById("refreshVerificationButton");
@@ -1233,6 +1333,7 @@ document.addEventListener(
         }
         loadDisputes();
         loadVerificationRequests();
+        loadOjaAdminListings();
     }
 );
 
