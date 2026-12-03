@@ -278,6 +278,12 @@
         <button class="refresh-btn" id="refreshOjaListingsButton" type="button">Refresh Oja Listings</button>
         <div id="ojaAdminStatus" role="status" aria-live="polite" style="margin-top:12px;">Oja listings have not been loaded yet.</div>
         <div id="ojaAdminListings" style="margin-top:14px;"></div>
+        <hr style="margin:24px 0;border:0;border-top:1px solid #e5e7eb;">
+        <h2>Oja Seller Shop Applications</h2>
+        <p>Review seller shops before allowing them to list products.</p>
+        <button class="refresh-btn" id="refreshOjaShopsButton" type="button">Refresh Shop Applications</button>
+        <div id="ojaShopAdminStatus" role="status" aria-live="polite" style="margin-top:12px;">Seller applications have not been loaded yet.</div>
+        <div id="ojaShopAdminListings" style="margin-top:14px;"></div>
     </section>
 
     <section class="card" id="verificationSection">
@@ -1263,6 +1269,69 @@ async function loadOjaAdminListings() {
     }
 }
 
+async function loadOjaSellerShops() {
+    const status = document.getElementById("ojaShopAdminStatus");
+    const container = document.getElementById("ojaShopAdminListings");
+    if (!status || !container) return;
+    status.textContent = "Checking administrator access and loading seller applications…";
+    container.innerHTML = "";
+    try {
+        if (!(await checkAdmin())) return;
+        const rows = await ojaAdminFetch("/rest/v1/oja_seller_shops?select=id,user_id,shop_name,description,phone,location,state,approval_status,created_at&order=created_at.desc");
+        if (!Array.isArray(rows) || !rows.length) {
+            status.textContent = "No seller shop applications yet.";
+            return;
+        }
+        const pending = rows.filter(row => row.approval_status === "pending").length;
+        status.textContent = rows.length + " shop application(s) · " + pending + " awaiting review.";
+        container.innerHTML = rows.map(shop => {
+            const phone = String(shop.phone || "");
+            const phoneDigits = phone.replace(/[^0-9]/g, "");
+            const whatsapp = phoneDigits ? "https://wa.me/" + (phoneDigits.startsWith("0") ? "234" + phoneDigits.slice(1) : phoneDigits) : "";
+            const statusLabel = shop.approval_status === "approved" ? "Approved" : (shop.approval_status === "rejected" ? "Rejected" : "Pending review");
+            return `
+                <article class="oja-admin-item">
+                    <strong>${escapeHTML(shop.shop_name || "Unnamed shop")}</strong>
+                    <div class="oja-admin-meta">
+                        Contact: ${escapeHTML(phone || "Not provided")}<br>
+                        Location: ${escapeHTML([shop.location, shop.state].filter(Boolean).join(", ") || "Not provided")}<br>
+                        Seller user ID: ${escapeHTML(shop.user_id)}<br>
+                        Submitted: ${escapeHTML(formatDate(shop.created_at))}
+                    </div>
+                    ${shop.description ? `<p>${escapeHTML(shop.description)}</p>` : ""}
+                    <span class="oja-admin-badge">${escapeHTML(statusLabel)}</span>
+                    <div class="oja-admin-actions">
+                        ${whatsapp ? `<a class="refresh-btn" href="${escapeHTML(whatsapp)}" target="_blank" rel="noopener noreferrer">Contact seller</a>` : ""}
+                        ${shop.approval_status !== "approved" ? `<button type="button" onclick="setOjaShopApproval('${escapeHTML(shop.id)}','approved',this)">Approve shop</button>` : ""}
+                        ${shop.approval_status !== "rejected" ? `<button type="button" class="secondary" onclick="setOjaShopApproval('${escapeHTML(shop.id)}','rejected',this)">Reject shop</button>` : ""}
+                    </div>
+                </article>`;
+        }).join("");
+    } catch (error) {
+        console.error("Oja seller shop load error:", error);
+        status.textContent = error.message || "Unable to load seller applications.";
+    }
+}
+
+async function setOjaShopApproval(shopId, approvalStatus, button) {
+    if (!["approved", "rejected"].includes(approvalStatus)) return;
+    const action = approvalStatus === "approved" ? "approve" : "reject";
+    if (!confirm("Are you sure you want to " + action + " this seller shop?")) return;
+    if (button) button.disabled = true;
+    try {
+        await ojaAdminFetch("/rest/v1/oja_seller_shops?id=eq." + encodeURIComponent(shopId), {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+            body: JSON.stringify({ approval_status: approvalStatus, updated_at: new Date().toISOString() })
+        });
+        await loadOjaSellerShops();
+    } catch (error) {
+        console.error("Oja seller shop approval error:", error);
+        alert(error.message || "Unable to update seller approval.");
+        if (button) button.disabled = false;
+    }
+}
+
 async function setOjaListingPublished(listingId, publish, button) {
     if (publish && !confirm("Publish this product on the public Oja marketplace?")) return;
     if (!publish && !confirm("Remove this product from the public Oja marketplace?")) return;
@@ -1301,6 +1370,9 @@ document.addEventListener(
         const refreshOjaListingsButton = document.getElementById("refreshOjaListingsButton");
         if (refreshOjaListingsButton) refreshOjaListingsButton.addEventListener("click", loadOjaAdminListings);
 
+        const refreshOjaShopsButton = document.getElementById("refreshOjaShopsButton");
+        if (refreshOjaShopsButton) refreshOjaShopsButton.addEventListener("click", loadOjaSellerShops);
+
         const refreshVerificationButton =
             document.getElementById("refreshVerificationButton");
 
@@ -1334,6 +1406,7 @@ document.addEventListener(
         loadDisputes();
         loadVerificationRequests();
         loadOjaAdminListings();
+        loadOjaSellerShops();
     }
 );
 
