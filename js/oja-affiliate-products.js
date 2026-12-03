@@ -55,7 +55,9 @@
 
       grid.innerHTML = visible.map(item => `
         <article class="oja-affiliate-card">
-          <div class="oja-affiliate-art" aria-hidden="true">${item.image ? '<img src="' + escape(item.image) + '" alt="' + escape(item.title) + '" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:contain" onerror="this.remove();this.parentElement.textContent=\\'' + escape(item.emoji) + '\\'">' : item.emoji}</div>
+          <div class="oja-affiliate-art" aria-hidden="true">${item.image
+            ? '<img src="' + escape(item.image) + '" alt="' + escape(item.title) + '" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:contain" data-fallback="' + escape(item.emoji) + '">'
+            : escape(item.emoji)}</div>
           <div class="oja-affiliate-card-body">
             <span class="oja-affiliate-category">${escape(item.category)}</span>
             <h3>${escape(item.title)}</h3>
@@ -64,6 +66,15 @@
           </div>
         </article>
       `).join("");
+
+      grid.querySelectorAll(".oja-affiliate-art img").forEach(image => {
+        image.addEventListener("error", function () {
+          const fallback = this.dataset.fallback || "🛍️";
+          const art = this.parentElement;
+          this.remove();
+          art.textContent = fallback;
+        }, { once: true });
+      });
     }
 
     search.addEventListener("input", render);
