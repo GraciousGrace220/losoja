@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087a3e">
+  <title>Open a Seller Shop | LosOja</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f4f7f5;color:#17201b;font-family:Arial,Helvetica,sans-serif}
+    header{background:#087a3e;color:#fff;padding:15px 18px}header a{color:#fff;text-decoration:none;font-weight:800;font-size:20px}
+    main{width:min(680px,calc(100% - 28px));margin:28px auto 60px}
+    .card{background:#fff;border:1px solid #e2e9e4;border-radius:16px;padding:22px;box-shadow:0 6px 22px rgba(0,0,0,.05)}
+    h1{margin:0 0 8px;font-size:25px}p{line-height:1.55;color:#526158}
+    label{display:block;font-weight:700;margin:15px 0 6px;font-size:14px}
+    input,textarea,select{width:100%;padding:12px;border:1px solid #cfd9d2;border-radius:9px;font:inherit;background:#fff}
+    textarea{min-height:100px;resize:vertical}
+    button,.linkbtn{display:inline-block;border:0;border-radius:9px;padding:13px 16px;font-weight:800;font-size:15px;cursor:pointer;text-decoration:none}
+    .submit{width:100%;margin-top:20px;background:#087a3e;color:white}.secondary{background:#edf5ef;color:#087a3e}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    .notice{display:none;padding:12px;border-radius:9px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+    .error{background:#fee2e2;color:#991b1b}.success{background:#dcfce7;color:#166534}.info{background:#eff6ff;color:#1e40af}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+    small{color:#64746a}
+  </style>
+</head>
+<body>
+<header><a href="index.html">LosOja</a></header>
+<main>
+  <section class="card">
+    <h1>Open your shop on Oja</h1>
+    <p>Register your shop to start offering products to customers across Nigeria. Your shop details are reviewed by LosOja before approval. Product listings are reviewed separately before they appear publicly.</p>
+    <div id="pageNotice" class="notice info" style="display:block">Checking your sign-in…</div>
+    <form id="shopForm" hidden>
+      <label for="shopName">Shop name</label>
+      <input id="shopName" maxlength="100" required placeholder="e.g. Grace Foods & Provisions">
+      <label for="shopPhone">Business phone / WhatsApp</label>
+      <input id="shopPhone" type="tel" maxlength="30" required placeholder="e.g. 08012345678">
+      <label for="shopLocation">Town, area or full location</label>
+      <input id="shopLocation" maxlength="200" required placeholder="e.g. Alomaja, Oluyole">
+      <label for="shopState">State</label>
+      <select id="shopState" required>
+        <option value="">Choose state</option>
+        <option>Abia</option><option>Adamawa</option><option>Akwa Ibom</option><option>Anambra</option><option>Bauchi</option><option>Bayelsa</option><option>Benue</option><option>Borno</option><option>Cross River</option><option>Delta</option><option>Ebonyi</option><option>Edo</option><option>Ekiti</option><option>Enugu</option><option>FCT</option><option>Gombe</option><option>Imo</option><option>Jigawa</option><option>Kaduna</option><option>Kano</option><option>Katsina</option><option>Kebbi</option><option>Kogi</option><option>Kwara</option><option>Lagos</option><option>Nasarawa</option><option>Niger</option><option>Ogun</option><option>Ondo</option><option>Osun</option><option>Oyo</option><option>Plateau</option><option>Rivers</option><option>Sokoto</option><option>Taraba</option><option>Yobe</option><option>Zamfara</option>
+      </select>
+      <label for="shopDescription">What does your shop sell?</label>
+      <textarea id="shopDescription" maxlength="2000" placeholder="Briefly describe your products and how customers can order."></textarea>
+      <small>Only list products you own or have the seller's permission to offer. Do not list prescription medicines or restricted products.</small>
+      <button id="submitButton" class="submit" type="submit">Submit shop for review</button>
+    </form>
+    <div id="pageActions" class="actions" hidden>
+      <a class="linkbtn secondary" href="oja.html">Back to Oja</a>
+      <a class="linkbtn secondary" href="index.html">LosOja Home</a>
+    </div>
+  </section>
+</main>
+<script src="js/auth.js"></script>
+<script>
+"use strict";
+const API = window.SUPABASE_URL;
+const KEY = window.SUPABASE_KEY;
+const notice = document.getElementById("pageNotice");
+const form = document.getElementById("shopForm");
+const actions = document.getElementById("pageActions");
+function showNotice(message, type) {
+  notice.textContent = message;
+  notice.className = "notice " + type;
+  notice.style.display = "block";
+}
+function showActions(){ actions.hidden = false; }
+async function initShopPage() {
+  try {
+    if (typeof window.getSupabaseSession !== "function") throw new Error("The login system is not available. Please refresh.");
+    const session = await window.getSupabaseSession();
+    const user = session.user;
+    if (!user?.id) throw new Error("Please sign in to your LosOja account before registering a shop.");
+    const response = await fetch(API + "/rest/v1/oja_seller_shops?select=id,shop_name,approval_status&user_id=eq." + encodeURIComponent(user.id), {
+      headers: { apikey: KEY, Authorization: "Bearer " + session.access_token }
+    });
+    if (!response.ok) throw new Error("Could not check your shop status. Please try again.");
+    const shops = await response.json();
+    if (shops.length) {
+      const shop = shops[0];
+      showNotice("You have already submitted a shop: " + shop.shop_name + ". Current status: " + shop.approval_status + ". You do not need to register again.", "success");
+      showActions();
+      return;
+    }
+    notice.style.display = "none";
+    form.hidden = false;
+    form.dataset.userId = user.id;
+  } catch (error) {
+    showNotice(error.message || "Unable to load this page.", "error");
+    const login = document.createElement("a");
+    login.className = "linkbtn secondary";
+    login.href = "index.html?openLogin=1";
+    login.textContent = "Go to login";
+    actions.prepend(login);
+    showActions();
+  }
+}
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = document.getElementById("submitButton");
+  button.disabled = true;
+  button.textContent = "Submitting…";
+  try {
+    const session = await window.getSupabaseSession();
+    const payload = {
+      user_id: session.user.id,
+      shop_name: document.getElementById("shopName").value.trim(),
+      phone: document.getElementById("shopPhone").value.trim(),
+      location: document.getElementById("shopLocation").value.trim(),
+      state: document.getElementById("shopState").value,
+      description: document.getElementById("shopDescription").value.trim(),
+      approval_status: "pending"
+    };
+    if (payload.shop_name.length < 2 || !payload.phone || !payload.location || !payload.state) throw new Error("Please complete the required fields.");
+    const response = await fetch(API + "/rest/v1/oja_seller_shops", {
+      method: "POST",
+      headers: { apikey: KEY, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json().catch(() => []);
+    if (!response.ok) throw new Error(result.message || result.details || "Shop registration failed. Please try again.");
+    form.hidden = true;
+    showNotice("Your shop has been submitted successfully and is awaiting LosOja review. You can return to Oja while we review it.", "success");
+    showActions();
+  } catch (error) {
+    showNotice(error.message || "Unable to submit your shop.", "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Submit shop for review";
+  }
+});
+initShopPage();
+</script>
+</body>
+</html>
