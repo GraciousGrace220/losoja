@@ -6,7 +6,7 @@
 
   const products = [
     { title: "EASYPIE 20,000mAh Power Bank", category: "Phones & Accessories", price: 7644, emoji: "🔋", image: "https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/83/7520914/1.jpg?1438", url: "https://jmia.io/mG0rFgj" },
-    { title: "SILVER CREST 2L Industrial 8500W Food Crusher Blender With 2 Jar", category: "Home & Kitchen", price: 19995, emoji: "🥤", url: "https://jmia.io/DnZr2B9" },
+    { title: "SILVER CREST 2L Industrial 8500W Food Crusher Blender With 2 Jar", category: "Home & Kitchen", price: 19995, emoji: "🥤", image: "https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/16/9080814/1.jpg?9815", url: "https://jmia.io/DnZr2B9" },
     { title: "HANSEN 18-inch Industrial Standing Fan", category: "Home & Appliances", price: 17335, emoji: "🌀", image: "https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/93/7026814/1.jpg?2243", url: "https://jmia.io/jG1uvBC" },
     { title: "HANSEN 1000W Electric Iron", category: "Home & Appliances", price: 6350, emoji: "♨️", image: "https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/41/4712814/1.jpg?2558", url: "https://jmia.io/9C7ZWGi" },
     { title: "SILVER CREST 8L Extra Large Digital Air Fryer", category: "Home & Kitchen", price: 31065, emoji: "🍟", image: "https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/70/7705814/1.jpg?8840", url: "https://jmia.io/y72AgLC" },
