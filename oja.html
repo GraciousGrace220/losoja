@@ -85,6 +85,26 @@
 .oja-logo{font-size:19px}
 .oja-logo-mark{width:34px;height:34px}
 }
+
+/* Jumia affiliate catalogue - kept separate from seller listings */
+.oja-affiliate-section{max-width:1200px;margin:34px auto 0;padding-top:24px;border-top:1px solid #e5e7eb}
+.oja-affiliate-heading{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px}
+.oja-affiliate-heading h2{margin:0 0 5px;color:#111827}
+.oja-affiliate-heading p{margin:0;color:#6b7280;font-size:13px;line-height:1.5}
+.oja-affiliate-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.oja-affiliate-tools input,.oja-affiliate-tools select{min-width:0;flex:1;padding:11px 12px;border:1px solid #d1d5db;border-radius:10px;background:white;font:inherit}
+.oja-affiliate-count{font-size:12px;color:#6b7280;margin:0 0 10px}
+.oja-affiliate-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.oja-affiliate-card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.045);display:flex;flex-direction:column;min-width:0}
+.oja-affiliate-art{height:118px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#eef8f1,#f7faf8);font-size:52px}
+.oja-affiliate-card-body{padding:12px;display:flex;flex:1;flex-direction:column}
+.oja-affiliate-category{font-size:11px;font-weight:800;color:#087a3e;text-transform:uppercase;letter-spacing:.03em}
+.oja-affiliate-card h3{font-size:14px;line-height:1.4;margin:7px 0 10px;color:#111827;overflow-wrap:anywhere}
+.oja-affiliate-price{font-size:17px;font-weight:900;color:#087a3e;margin-top:auto;margin-bottom:11px}
+.oja-affiliate-button{display:block;text-align:center;text-decoration:none;background:#ffb703;color:#111827;padding:10px;border-radius:9px;font-weight:800;font-size:13px}
+.oja-affiliate-disclosure{font-size:12px;color:#6b7280;line-height:1.5;margin:12px 0 0}
+@media(max-width:600px){.oja-affiliate-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.oja-affiliate-art{height:96px}.oja-affiliate-card-body{padding:10px}.oja-affiliate-card h3{font-size:13px}.oja-affiliate-price{font-size:15px}.oja-affiliate-tools input,.oja-affiliate-tools select{flex-basis:100%}}
+
 </style>
 </head>
 
@@ -123,6 +143,25 @@
   <h2 class="oja-section-title">Marketplace</h2>
   <div id="ojaListings" class="oja-listings"><div class="oja-empty">Loading marketplace...</div></div>
 </main>
+
+<section class="oja-affiliate-section" aria-labelledby="ojaAffiliateHeading">
+  <div class="oja-affiliate-heading">
+    <div>
+      <h2 id="ojaAffiliateHeading">🛒 Shop from Jumia</h2>
+      <p>Selected products from Jumia. Tap a product to view it on Jumia.</p>
+    </div>
+  </div>
+  <div class="oja-affiliate-tools">
+    <input id="ojaAffiliateSearch" type="search" placeholder="Search these Jumia products…" aria-label="Search Jumia products">
+    <select id="ojaAffiliateCategory" aria-label="Filter Jumia products"></select>
+  </div>
+  <p id="ojaAffiliateCount" class="oja-affiliate-count">Loading products…</p>
+  <div id="ojaAffiliateProducts" class="oja-affiliate-grid">
+    <div class="oja-empty">Loading Jumia products…</div>
+  </div>
+  <p class="oja-affiliate-disclosure">Affiliate disclosure: LosOja may earn a commission when you buy through these links, at no extra cost to you. Prices and availability can change on Jumia; the current details are shown on Jumia before you order.</p>
+</section>
+
 </div>
 
 <!-- POST / EDIT MODAL -->
@@ -200,6 +239,7 @@
 </div>
 
 <script src="js/auth.js"></script>
+<script src="js/oja-affiliate-products.js"></script>
 <script>
 "use strict";
 
