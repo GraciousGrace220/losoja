@@ -1127,7 +1127,7 @@ main {
   .losoja-brand { min-width: 0; gap: 7px; font-size: 19px; white-space: nowrap; }
   .losoja-brand img { width: 34px; height: 34px; flex: 0 0 34px; }
   .header-actions { margin-left: auto; flex: 0 0 auto; }
-  .header-actions > a:not(.losoja-notif-link) { display: none !important; }
+  .header-actions > a:not(.losoja-notif-link):not(.header-oja-link) { display: none !important; }
   #accountBtn { white-space: nowrap; padding: 8px 11px; }
 }
 
@@ -1160,6 +1160,13 @@ main {
 
     <div class="header-actions">
 
+        <a
+            class="header-btn header-oja-link"
+            href="oja.html"
+            aria-label="Open Oja marketplace"
+        >
+            🛍️ Oja
+        </a>
         <button
             class="header-btn"
             id="notificationBtn"
@@ -2344,20 +2351,6 @@ onclick="window.location.href='verify-business.html';"
         Explore
 
     </button>
-
-
-    <a
-        href="oja.html"
-        aria-label="Open Oja marketplace"
-    >
-
-        <span class="bottom-nav-icon">
-            🛍️
-        </span>
-
-        Oja
-
-    </a>
 
 
     <button
