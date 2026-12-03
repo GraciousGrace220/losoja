@@ -13,7 +13,7 @@
     { title: "Syinix 2.2L Electric Kettle - Silver SKE22U1", category: "Home & Kitchen", price: 6145, emoji: "🫖", url: "https://jmia.io/zTl94sY" },
     { title: "NIVEA Dry Impact Roll-on For Men, 72h - 50ml (Pack of 3)", category: "Health & Beauty", price: 4375, emoji: "🧴", url: "https://jmia.io/WPGk6w6" },
     { title: "Boscon Auto Ignition 2-Burner Table Top Gas Cooker", category: "Home & Kitchen", price: 16595, emoji: "🔥", image: "https://ng.jumia.is/unsafe/fit-in/680x680/filters:fill(white)/product/70/2526404/1.jpg?4056", url: "https://jmia.io/Wt5SVP9" },
-    { title: "Samsung Galaxy A07 6.7-inch, 4GB RAM / 64GB ROM - Black", category: "Phones & Accessories", price: 169999, emoji: "📱", url: "https://jmia.io/RyXq7v7" },
+    { title: "Samsung Galaxy A07 6.7-inch, 4GB RAM / 64GB ROM - Black", category: "Phones & Accessories", price: 169999, emoji: "📱", image: "https://ng.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/58/3416104/1.jpg?8232", url: "https://jmia.io/RyXq7v7" },
     { title: "Itel 20,000mAh Dual Output Fast Charging Power Bank (Star 200)", category: "Phones & Accessories", price: 15720, emoji: "🔋", url: "https://jmia.io/DDzwfBH" }
   ];
 
