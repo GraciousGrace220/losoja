@@ -339,12 +339,57 @@ function resetOjaForm() {
   clearFormMessages();
 }
 
+async function getApprovedOjaSellerShop(userId, token) {
+  const response = await fetch(
+    `${OJA_SUPABASE_URL}/rest/v1/oja_seller_shops?select=id,shop_name,approval_status&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
+    {
+      headers: {
+        apikey: OJA_SUPABASE_KEY,
+        Authorization: `Bearer ${token}`
+      }
+    }
+  );
+
+  if (!response.ok) {
+    console.error("Seller shop lookup error:", await response.text());
+    throw new Error("We could not verify your seller shop. Please try again.");
+  }
+
+  const shops = await response.json();
+  return shops[0] || null;
+}
+
+function explainSellerShopStatus(shop) {
+  if (!shop) {
+    alert("You need to register a seller shop before posting products. Your shop must be approved first.");
+    window.location.href = "seller-shop.html";
+    return;
+  }
+
+  if (shop.approval_status !== "approved") {
+    const message = shop.approval_status === "rejected"
+      ? "Your seller shop application was not approved. Please contact LosOja support before posting products."
+      : "Your seller shop application is still pending review. You can post products after an admin approves your shop.";
+    alert(message);
+  }
+}
+
 async function startPosting() {
   const session = await requireOjaSession();
   if (!session) return;
 
-  resetOjaForm();
-  openPostModal();
+  try {
+    const shop = await getApprovedOjaSellerShop(session.user.id, session.token);
+    if (!shop || shop.approval_status !== "approved") {
+      explainSellerShopStatus(shop);
+      return;
+    }
+
+    resetOjaForm();
+    openPostModal();
+  } catch (error) {
+    alert(error.message || "Unable to verify your seller shop. Please try again.");
+  }
 }
 
 function getListingImages(listing) {
@@ -628,6 +673,25 @@ document.getElementById("ojaPostForm").addEventListener("submit", async event =>
   if (!session) return;
 
   const { user, token } = session;
+  let sellerShop;
+  try {
+    sellerShop = await getApprovedOjaSellerShop(user.id, token);
+  } catch (error) {
+    showFormError(error.message || "Unable to verify your seller shop.");
+    return;
+  }
+
+  if (!sellerShop || sellerShop.approval_status !== "approved") {
+    showFormError(
+      !sellerShop
+        ? "Register a seller shop and wait for admin approval before posting products."
+        : sellerShop.approval_status === "rejected"
+          ? "Your seller shop application was not approved. Contact LosOja support for help."
+          : "Your seller shop application is pending. You can post products after it is approved."
+    );
+    return;
+  }
+
   const title = document.getElementById("ojaTitle").value.trim();
   const category = document.getElementById("ojaCategory").value;
   const price = Number(document.getElementById("ojaPrice").value);
@@ -696,7 +760,11 @@ document.getElementById("ojaPostForm").addEventListener("submit", async event =>
             "Content-Type": "application/json",
             Prefer: "return=representation"
           },
-          body: JSON.stringify({ title, category, price, location, description, is_published: false })
+          body: JSON.stringify({
+            title, category, price, location, description,
+            seller_shop_id: sellerShop.id,
+            is_published: false
+          })
         }
       );
 
@@ -725,7 +793,10 @@ document.getElementById("ojaPostForm").addEventListener("submit", async event =>
           price,
           location,
           description,
-          status: "available"
+          status: "available",
+          seller_shop_id: sellerShop.id,
+          is_sample: false,
+          is_published: false
         })
       });
 
